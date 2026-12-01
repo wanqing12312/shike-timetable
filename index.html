@@ -10,6 +10,8 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:;" />
   <title>拾课 · 每周课表</title>
+  <script src="features/preferences.js"></script>
+  <script src="features/accessibility.js"></script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -17,21 +19,23 @@
     <aside class="sidebar">
       <div class="brand"><span class="brand-mark">拾</span><div><strong>拾课</strong><small>WEEKLY PLANNER</small></div></div>
       <div class="side-label">课表空间</div>
-      <button class="side-link active"><span>▦</span> 每周课表</button>
+      <button class="side-link active" id="sideWeekButton"><span>▦</span> 每周课表</button>
       <button class="side-link" id="allCoursesButton"><span>◷</span> 全部课程</button>
+      <button class="side-link" id="sideMemoButton"><span>✎</span> 备忘录</button>
       <div class="sidebar-bottom">
         <div class="connection-card"><span class="status-dot"></span><div><strong>教务系统</strong><small id="syncLabel">等待首次同步</small></div></div>
-        <button class="side-link" id="settingsButton"><span>⚙</span> 连接设置</button>
+        <button class="side-link" id="settingsButton"><span>⚙</span> 设置</button>
         <div class="profile"><div class="avatar">招</div><div><strong id="profileName">我的课表</strong><small>本地保存</small></div><span class="profile-menu">•••</span></div>
       </div>
     </aside>
 
     <main class="main-content">
       <header class="topbar">
-        <div class="breadcrumb">课表空间 <span>/</span> <strong>每周课表</strong></div>
+        <div class="breadcrumb">课表空间 <span>/</span> <strong id="pageBreadcrumb">每周课表</strong></div>
         <div class="top-actions"><span class="term-pill"><i></i> 2026–2027 · 第一学期</span><button class="icon-button" id="helpButton" title="使用说明">?</button></div>
       </header>
 
+      <div id="schedulePage">
       <section class="welcome-row">
         <div><div class="eyebrow">MY CLASS SCHEDULE</div><h1>一周安排，清晰掌握。</h1><p>按周查看课程、上课地点与教师信息。</p></div>
         <button class="primary-button" id="connectButton"><span class="sync-icon">↻</span> 登录并同步课表</button>
@@ -54,12 +58,39 @@
       <div class="schedule-heading"><div><h2 id="scheduleHeading">第 7 周课程</h2><p>课程按星期和节次从上到下排列</p></div><div class="legend"><span><i class="legend-dot blue"></i>专业课程</span><span><i class="legend-dot orange"></i>通识课程</span><span><i class="legend-dot violet"></i>调课</span></div></div>
       <section class="day-list" id="dayList"></section>
       <footer class="footer"><span>拾课 · 你的个人课表</span><span id="lastUpdated">尚未同步课表</span></footer>
+      </div>
+
+      <section id="memoPage" class="memo-page" hidden aria-labelledby="memoHeading">
+        <div class="memo-heading"><div><div class="eyebrow">PERSONAL NOTES</div><h1 id="memoHeading">备忘录</h1><p>记下作业、待办和想法，内容只保存在当前设备。</p></div></div>
+        <form id="memoForm" class="memo-form">
+          <input type="hidden" id="memoId" />
+          <label for="memoTitle">标题</label><input id="memoTitle" maxlength="100" required placeholder="例如：周五前交实验报告" />
+          <label for="memoBody">内容</label><textarea id="memoBody" rows="5" maxlength="5000" placeholder="补充具体事项…"></textarea>
+          <label for="memoDueDate">日期（可选，仅用于记录）</label><input id="memoDueDate" type="date" />
+          <div class="memo-form-actions"><button type="button" class="outline-button" id="memoCancelButton" hidden>取消编辑</button><button type="submit" class="primary-button" id="memoSaveButton">保存备忘</button></div>
+        </form>
+        <div class="memo-list-heading"><h2>我的备忘</h2><span id="memoCount">0 条</span></div>
+        <div id="memoList" class="memo-list" aria-live="polite"></div>
+      </section>
+
+      <section id="preferencesPage" class="preferences-page" hidden aria-labelledby="preferencesHeading">
+        <div class="preferences-heading"><div class="eyebrow">APP PREFERENCES</div><h1 id="preferencesHeading">设置</h1><p>调整拾课的显示方式与启动习惯。</p></div>
+        <div class="preferences-grid">
+          <section class="preferences-card" aria-labelledby="appearanceHeading"><h2 id="appearanceHeading">外观</h2><div class="setting-row"><div><label for="themeSelect">页面主题</label><p>暗色主题会应用到课表、备忘录和弹窗。</p></div><select id="themeSelect"><option value="light">浅色</option><option value="dark">暗色</option><option value="system">跟随系统</option></select></div></section>
+          <section class="preferences-card" aria-labelledby="accessibilityHeading"><h2 id="accessibilityHeading">无障碍</h2><p class="setting-hint">读屏标签与键盘操作始终可用；以下开关用于增强显示和操作。</p><label class="setting-row setting-toggle" for="accessibilityFollowSystem"><span><strong>跟随系统无障碍状态</strong><small>Android 开启无障碍服务时自动启用增强模式。</small></span><input id="accessibilityFollowSystem" type="checkbox" role="switch" /></label><label class="setting-row setting-toggle" for="accessibilityEnabled"><span><strong>手动开启无障碍模式</strong><small>关闭跟随系统后，可独立开关以便调试。</small></span><input id="accessibilityEnabled" type="checkbox" role="switch" /></label><p class="accessibility-status" id="accessibilityStatus" role="status" aria-live="polite">正在读取无障碍状态…</p><div class="accessibility-options"><p class="setting-hint">增强模式内容</p><label class="setting-row setting-toggle" for="accessibilityLargeText"><span><strong>大字显示</strong><small>放大课表、备忘和设置文字。</small></span><input id="accessibilityLargeText" type="checkbox" role="switch" /></label><label class="setting-row setting-toggle" for="accessibilityHighContrast"><span><strong>高对比度</strong><small>加深文字、边框和焦点提示。</small></span><input id="accessibilityHighContrast" type="checkbox" role="switch" /></label><label class="setting-row setting-toggle" for="accessibilityReduceMotion"><span><strong>减少动画</strong><small>移除平滑滚动及界面动效。</small></span><input id="accessibilityReduceMotion" type="checkbox" role="switch" /></label><label class="setting-row setting-toggle" for="accessibilitySimpleList"><span><strong>简洁课表列表</strong><small>每行显示一节课，减少拥挤。</small></span><input id="accessibilitySimpleList" type="checkbox" role="switch" /></label></div></section>
+          <section class="preferences-card" aria-labelledby="startupHeading"><h2 id="startupHeading">启动与课表</h2><div class="setting-row"><div><label for="startPageSelect">启动页面</label><p>下次打开拾课时显示的页面。</p></div><select id="startPageSelect"><option value="schedule">每周课表</option><option value="memo">备忘录</option></select></div><div class="setting-row"><div><label for="weekModeSelect">启动时的教学周</label><p>当前周根据学期第 1 周周一计算；超出 1–18 周时沿用上次选择。</p></div><select id="weekModeSelect"><option value="last">上次选择</option><option value="current">当前教学周</option></select></div><div class="setting-row"><div><label for="settingsSemesterStartDate">第 1 周周一日期</label><p>用于计算每周课程日期和当前教学周。</p></div><input id="settingsSemesterStartDate" type="date" /></div></section>
+          <section class="preferences-card" aria-labelledby="connectionHeading"><h2 id="connectionHeading">教务连接</h2><div class="setting-row"><div><strong>课表网址</strong><p id="settingsPortalSummary" class="setting-url">尚未设置</p></div><button type="button" class="outline-button" id="openConnectionSettings">修改连接</button></div></section>
+          <section class="preferences-card" aria-labelledby="dataHeading"><h2 id="dataHeading">本机数据</h2><p id="settingsDataSummary" class="setting-data">正在读取本机数据…</p><p class="setting-hint">课表和备忘保存在当前设备；卸载应用或清除应用数据会移除它们。</p></section>
+          <button type="button" class="about-entry" id="aboutDevelopmentButton" aria-haspopup="dialog"><span><strong>关于开发</strong><small>项目仓库与使用说明</small></span><span aria-hidden="true">›</span></button>
+        </div>
+      </section>
     </main>
   </div>
 
   <nav class="mobile-nav" aria-label="主导航">
     <button class="mobile-nav-button active" id="mobileWeekButton"><span>▦</span><small>课表</small></button>
     <button class="mobile-nav-button" id="mobileCoursesButton"><span>◷</span><small>课程</small></button>
+    <button class="mobile-nav-button" id="mobileMemoButton"><span>✎</span><small>备忘</small></button>
     <button class="mobile-nav-button" id="mobileSettingsButton"><span>⚙</span><small>设置</small></button>
   </nav>
 
@@ -76,6 +107,16 @@
     </form>
   </dialog>
 
+  <dialog id="aboutDevelopmentDialog" class="dialog about-dialog" aria-labelledby="aboutDevelopmentHeading">
+    <form method="dialog"><div class="dialog-heading"><div><span class="eyebrow">ABOUT THE PROJECT</span><h2 id="aboutDevelopmentHeading">关于开发</h2></div><button class="close-button" value="cancel" aria-label="关闭">×</button></div></form>
+    <a class="about-repo" href="https://github.com/wanqing12312/shike-timetable" target="_blank" rel="noopener noreferrer"><span>GitHub 项目仓库<strong>wanqing12312/shike-timetable</strong></span><span aria-hidden="true">↗</span></a>
+    <h3>免责声明</h3>
+    <p>拾课是个人开发的课表与备忘工具，不代表学校或教务系统官方。课表信息来自教务系统页面，可能因网络、页面调整或同步时间出现遗漏、延迟或错误；课程时间、地点和考试安排请以学校正式通知及教务系统为准。</p>
+    <p>备忘内容和应用设置保存在当前设备。卸载应用、清除应用数据或设备故障可能导致数据丢失，请自行保留重要信息的备份。备忘中的日期仅用于记录，不会发送提醒通知。</p>
+    <p>本软件按现状提供；使用前请自行核对重要信息。开发者会尽力修复问题，但不保证服务始终可用或数据始终准确。</p>
+    <form method="dialog" class="dialog-actions"><button class="primary-button" value="close">我知道了</button></form>
+  </dialog>
+
   <dialog id="helpDialog" class="dialog help-dialog">
     <form method="dialog">
       <div class="dialog-heading"><div><span class="eyebrow">QUICK GUIDE</span><h2>使用拾课</h2></div><button class="close-button" value="cancel" aria-label="关闭">×</button></div>
@@ -86,6 +127,8 @@
   </dialog>
 
   <div class="toast" id="toast" role="status"></div>
+  <script src="features/memo.js"></script>
+  <script src="features/memo-page.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
-const CACHE_NAME = 'shike-static-v2';
-const APP_SHELL = ['./', './index.html', './styles.css', './renderer.js', './manifest.webmanifest', './icons/icon.svg'];
+const CACHE_NAME = 'shike-static-v1.3';
+const APP_SHELL = ['./', './index.html', './styles.css', './renderer.js', './features/preferences.js', './features/accessibility.js', './features/memo.js', './features/memo-page.js', './manifest.webmanifest', './icons/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));

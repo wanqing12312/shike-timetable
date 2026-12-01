@@ -13,9 +13,20 @@ const lastSyncKey = 'shike.lastSyncAt.v1';
 const bundledScheduleFingerprint = '28:3204:e07c25b6';
 // The user confirmed week 14 starts Monday, 2026-11-30; this derives week 1 Monday.
 const defaultSemesterStart = '2026-08-31';
+const preferences = globalThis.ShikePreferences;
+let semesterStart = localStorage.getItem(semesterStartKey) || defaultSemesterStart;
+function currentAcademicWeek(start) {
+  const parts = start.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(n => !Number.isInteger(n))) return null;
+  const monday = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const week = Math.floor((today - monday) / (7 * 86400000)) + 1;
+  return week >= 1 && week <= 18 ? week : null;
+}
 let schedule = loadSchedule();
 let selectedWeek = Math.min(18, Math.max(1, Number(localStorage.getItem(selectedWeekKey)) || 7));
-let semesterStart = localStorage.getItem(semesterStartKey) || defaultSemesterStart;
+if (preferences.read().weekMode === 'current') selectedWeek = currentAcademicWeek(semesterStart) || selectedWeek;
 
 const weekStrip = document.getElementById('weekStrip');
 const dayList = document.getElementById('dayList');
@@ -98,6 +109,7 @@ function renderWeekStrip() {
     button.className = `week-chip${n===selectedWeek?' selected':''}`;
     button.textContent = n;
     button.setAttribute('aria-label', `第 ${n} 周`);
+    if (n === selectedWeek) button.setAttribute('aria-current', 'true');
     button.addEventListener('click', () => setWeek(n));
     weekStrip.appendChild(button);
   }
@@ -107,6 +119,10 @@ function renderWeekStrip() {
 }
 
 function renderSchedule() {
+  document.getElementById('prevWeek').setAttribute('aria-label', '上一周，第 ' + Math.max(1, selectedWeek - 1) + ' 周');
+  document.getElementById('nextWeek').setAttribute('aria-label', '下一周，第 ' + Math.min(18, selectedWeek + 1) + ' 周');
+  document.getElementById('prevWeek').disabled = selectedWeek === 1;
+  document.getElementById('nextWeek').disabled = selectedWeek === 18;
   document.getElementById('weekTitle').textContent = `第 ${selectedWeek} 周`;
   document.getElementById('scheduleHeading').textContent = `第 ${selectedWeek} 周课程`;
   document.querySelector('.schedule-heading p').textContent = `${formatWeekRange(selectedWeek)} · 每节课已标注上课日期`;
@@ -129,6 +145,8 @@ function renderSchedule() {
     for (const course of dayCourses) {
       const card = document.createElement('div');
       const tone = category(course);
+      card.setAttribute('role', 'group');
+      card.setAttribute('aria-label', [day.name, formatLongDate(dateFor(day.id)), '第 ' + course.start + ' 到 ' + course.end + ' 节', course.title, course.location || '地点未安排', course.teacher || '教师未安排'].join('，'));
       card.className = `course-card ${tone}`;
       card.innerHTML = `<div class="course-period"><strong>${String(course.start).padStart(2,'0')}<span>–</span>${String(course.end).padStart(2,'0')}</strong><small>第 ${course.start}–${course.end} 节</small></div><div class="course-main"><div class="course-title-line"><h3>${esc(course.title)}</h3><span class="course-date">${formatLongDate(dateFor(day.id))}</span><span class="course-week">${esc(weekText(course.weeks))}</span></div><div class="course-meta"><span class="meta-place"><b>⌖</b>${esc(course.location || '地点未安排')}</span><span><b>♙</b>${esc(course.teacher || '教师未安排')}</span></div></div><span class="course-color-dot"></span>`;
       list.appendChild(card);
@@ -142,6 +160,8 @@ function renderSchedule() {
     const list = section.querySelector('.day-courses');
     for (const course of extraCourses) {
       const card = document.createElement('div');
+      card.setAttribute('role', 'group');
+      card.setAttribute('aria-label', ['其它课程', course.title, course.teacher || '教师未安排'].join('，'));
       card.className = 'course-card orange';
       card.innerHTML = `<div class="course-period"><strong>不限节次</strong><small>学期安排</small></div><div class="course-main"><div class="course-title-line"><h3>${esc(course.title)}</h3><span class="course-week">${esc(weekText(course.weeks))}</span></div><div class="course-meta">${course.teacher ? `<span><b>♙</b>${esc(course.teacher)}</span>` : ''}</div></div><span class="course-color-dot"></span>`;
       list.appendChild(card);
@@ -198,12 +218,65 @@ document.getElementById('prevWeek').addEventListener('click', () => setWeek(sele
 document.getElementById('nextWeek').addEventListener('click', () => setWeek(selectedWeek+1));
 document.getElementById('todayButton').addEventListener('click', () => showToast(`当前显示第 ${selectedWeek} 周`));
 document.getElementById('helpButton').addEventListener('click', () => document.getElementById('helpDialog').showModal());
-document.getElementById('settingsButton').addEventListener('click', () => settingsDialog.showModal());
+document.getElementById('settingsButton').addEventListener('click', () => showPage('settings'));
 document.getElementById('connectButton').addEventListener('click', () => settingsDialog.showModal());
-document.getElementById('mobileWeekButton').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-document.getElementById('mobileCoursesButton').addEventListener('click', () => document.getElementById('scheduleHeading').scrollIntoView({ behavior: 'smooth', block: 'start' }));
-document.getElementById('mobileSettingsButton').addEventListener('click', () => settingsDialog.showModal());
+function showPage(page) {
+  document.getElementById('schedulePage').hidden = page !== 'schedule';
+  document.getElementById('memoPage').hidden = page !== 'memo';
+  document.getElementById('preferencesPage').hidden = page !== 'settings';
+  document.getElementById('pageBreadcrumb').textContent = { schedule: '每周课表', memo: '备忘录', settings: '设置' }[page];
+  for (const id of ['sideWeekButton', 'allCoursesButton', 'mobileWeekButton', 'mobileCoursesButton']) document.getElementById(id).classList.toggle('active', page === 'schedule');
+  for (const id of ['sideMemoButton', 'mobileMemoButton']) document.getElementById(id).classList.toggle('active', page === 'memo');
+  for (const id of ['settingsButton', 'mobileSettingsButton']) document.getElementById(id).classList.toggle('active', page === 'settings');
+  if (page === 'memo') window.ShikeMemoPage.render();
+  if (page === 'settings') renderPreferences();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function renderPreferences() {
+  renderAccessibilityPreferences();
+  const saved = preferences.read();
+  document.getElementById('themeSelect').value = saved.theme;
+  document.getElementById('startPageSelect').value = saved.startPage;
+  document.getElementById('weekModeSelect').value = saved.weekMode;
+  document.getElementById('settingsSemesterStartDate').value = semesterStart;
+  document.getElementById('settingsPortalSummary').textContent = document.getElementById('portalUrl').value.trim() || '尚未设置';
+  document.getElementById('settingsDataSummary').textContent = `${schedule.length} 条课程安排 · ${window.ShikeMemo.read().length} 条备忘`;
+}
+function renderAccessibilityPreferences() {
+  const saved = preferences.read();
+  const state = globalThis.ShikeAccessibility.state();
+  for (const [id, name] of [['accessibilityFollowSystem', 'accessibilityFollowSystem'], ['accessibilityEnabled', 'accessibilityEnabled'], ['accessibilityLargeText', 'accessibilityLargeText'], ['accessibilityHighContrast', 'accessibilityHighContrast'], ['accessibilityReduceMotion', 'accessibilityReduceMotion'], ['accessibilitySimpleList', 'accessibilitySimpleList']]) {
+    document.getElementById(id).checked = saved[name];
+  }
+  document.getElementById('accessibilityEnabled').disabled = saved.accessibilityFollowSystem;
+  document.getElementById('accessibilityFollowSystem').disabled = !state.systemKnown;
+  const systemText = state.systemKnown ? (state.systemEnabled ? '已开启' : '未开启') : '网页或桌面版无法读取';
+  document.getElementById('accessibilityStatus').textContent = '系统无障碍：' + systemText + ' · 应用增强模式：' + (state.active ? '已开启' : '已关闭');
+}
+for (const [id, name] of [['accessibilityFollowSystem', 'accessibilityFollowSystem'], ['accessibilityEnabled', 'accessibilityEnabled'], ['accessibilityLargeText', 'accessibilityLargeText'], ['accessibilityHighContrast', 'accessibilityHighContrast'], ['accessibilityReduceMotion', 'accessibilityReduceMotion'], ['accessibilitySimpleList', 'accessibilitySimpleList']]) {
+  document.getElementById(id).addEventListener('change', event => {
+    preferences.update(name, event.target.checked);
+    globalThis.ShikeAccessibility.apply();
+    renderAccessibilityPreferences();
+  });
+}
+window.addEventListener('shike:accessibility-changed', () => {
+  renderAccessibilityPreferences();
+  if (!document.getElementById('schedulePage').hidden && globalThis.ShikeAccessibility.active()) renderWeekStrip();
+});
+for (const [id, name] of [['themeSelect', 'theme'], ['startPageSelect', 'startPage'], ['weekModeSelect', 'weekMode']]) {
+  document.getElementById(id).addEventListener('change', event => { preferences.update(name, event.target.value); showToast('设置已保存'); });
+}
+document.getElementById('openConnectionSettings').addEventListener('click', () => settingsDialog.showModal());
+document.getElementById('aboutDevelopmentButton').addEventListener('click', () => document.getElementById('aboutDevelopmentDialog').showModal());
+document.getElementById('sideWeekButton').addEventListener('click', () => showPage('schedule'));
+document.getElementById('sideMemoButton').addEventListener('click', () => showPage('memo'));
+document.getElementById('mobileWeekButton').addEventListener('click', () => showPage('schedule'));
+document.getElementById('mobileMemoButton').addEventListener('click', () => showPage('memo'));
+document.getElementById('mobileCoursesButton').addEventListener('click', () => { showPage('schedule'); document.getElementById('scheduleHeading').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+document.getElementById('mobileSettingsButton').addEventListener('click', () => showPage('settings'));
 document.getElementById('allCoursesButton').addEventListener('click', () => {
+  showPage('schedule');
   const count = new Set(schedule.filter(c=>!c.extra).map(c=>c.title)).size;
   showToast(`本学期共 ${count} 门不同课程；选择教学周可查看每周安排。`);
 });
@@ -227,6 +300,7 @@ document.getElementById('settingsForm').addEventListener('submit', async (event)
       throw new Error('请在拾课 Android 应用中使用教务同步功能。');
     }
     settingsDialog.close();
+    renderPreferences();
     if (window.timetableBridge?.connectCampus) setSyncStatus('waiting', '正在检查学校课表', '请在登录窗口打开课表查询；读到课表后这里会显示结果。');
     showToast('学校登录窗口已打开。登录成功后会自动同步课表。');
   } catch (error) {
@@ -243,13 +317,18 @@ if (savedPortalUrl === 'http://192.168.1.111/xtgl/login_slogin.html') {
 } else if (savedPortalUrl) {
   document.getElementById('portalUrl').value = savedPortalUrl;
 }
-document.getElementById('semesterStartDate').value = semesterStart;
-document.getElementById('semesterStartDate').addEventListener('change', (event) => {
-  semesterStart = event.target.value;
+function saveSemesterStart(value) {
+  semesterStart = value;
   localStorage.setItem(semesterStartKey, semesterStart);
+  document.getElementById('semesterStartDate').value = semesterStart;
+  document.getElementById('settingsSemesterStartDate').value = semesterStart;
   renderSchedule();
   showToast(semesterStart ? `日期已更新：第 1 周周一 ${semesterStart}` : '已清除学期起始日期');
-});
+}
+document.getElementById('semesterStartDate').value = semesterStart;
+document.getElementById('settingsSemesterStartDate').value = semesterStart;
+document.getElementById('semesterStartDate').addEventListener('change', event => saveSemesterStart(event.target.value));
+document.getElementById('settingsSemesterStartDate').addEventListener('change', event => saveSemesterStart(event.target.value));
 
 function applyImportedSchedule(payload) {
   if (!payload || !Array.isArray(payload.entries) || !payload.entries.length) return;
@@ -292,3 +371,4 @@ document.getElementById('lastUpdated').textContent = schedule.length ? '课程�
 document.getElementById('syncLabel').textContent = schedule.length ? `${schedule.length} 条课程安排` : '等待首次同步';
 restoreSyncStatus();
 renderSchedule();
+showPage(preferences.read().startPage);
