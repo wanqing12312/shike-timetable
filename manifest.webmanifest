@@ -1,0 +1,14 @@
+{
+  "name": "拾课 · 每周课表",
+  "short_name": "拾课",
+  "description": "按周查看课程和上课日期的个人课表",
+  "lang": "zh-CN",
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7fb",
+  "theme_color": "#f5f7fb",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

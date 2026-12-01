@@ -1,0 +1,9 @@
+{
+  "appId": "com.shike.timetable",
+  "appName": "拾课",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

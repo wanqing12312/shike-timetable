@@ -1,0 +1,20 @@
+{
+  "name": "weekly-class-schedule",
+  "version": "1.0.0",
+  "description": "Personal weekly timetable with campus portal sync",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:mobile": "node scripts/build-web.js && cap sync android",
+    "android:open": "cap open android",
+    "android:build": "node scripts/build-web.js && cap sync android && cd android && gradlew.bat assembleDebug"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.0",
+    "electron": "^36.3.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/core": "^7.4.0"
+  }
+}
