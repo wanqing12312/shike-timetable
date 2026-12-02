@@ -13,6 +13,7 @@
   <script src="features/preferences.js"></script>
   <script src="features/accessibility.js"></script>
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="features/calendar-import.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -61,12 +62,15 @@
       </div>
 
       <section id="memoPage" class="memo-page" hidden aria-labelledby="memoHeading">
-        <div class="memo-heading"><div><div class="eyebrow">PERSONAL NOTES</div><h1 id="memoHeading">备忘录</h1><p>记下作业、待办和想法，内容只保存在当前设备。</p></div></div>
+        <div class="memo-heading"><div><div class="eyebrow">PERSONAL NOTES</div><h1 id="memoHeading">备忘录</h1><p>记下作业、待办和想法，内容只保存在当前设备。</p></div><div class="calendar-actions" id="calendarActions" hidden><button type="button" class="primary-button" id="calendarImportButton">导入手机日历</button><button type="button" class="outline-button" id="calendarConfigureButton" hidden>选择日历</button></div></div>
+        <p class="calendar-import-status" id="calendarImportStatus" role="status" aria-live="polite" hidden></p>
         <form id="memoForm" class="memo-form">
           <input type="hidden" id="memoId" />
           <label for="memoTitle">标题</label><input id="memoTitle" maxlength="100" required placeholder="例如：周五前交实验报告" />
           <label for="memoBody">内容</label><textarea id="memoBody" rows="5" maxlength="5000" placeholder="补充具体事项…"></textarea>
-          <label for="memoDueDate">日期（可选，仅用于记录）</label><input id="memoDueDate" type="date" />
+          <label for="memoDueDate">开始日期（可选，仅用于记录）</label><input id="memoDueDate" type="date" />
+          <div class="memo-date-fields"><div><label for="memoStartTime">开始时间（可选）</label><input id="memoStartTime" type="time" /></div><div><label for="memoEndDate">结束日期（可选）</label><input id="memoEndDate" type="date" /></div><div><label for="memoEndTime">结束时间（可选）</label><input id="memoEndTime" type="time" /></div></div>
+          <label for="memoLocation">地点（可选）</label><input id="memoLocation" maxlength="200" placeholder="例如：教学楼 301" />
           <div class="memo-form-actions"><button type="button" class="outline-button" id="memoCancelButton" hidden>取消编辑</button><button type="submit" class="primary-button" id="memoSaveButton">保存备忘</button></div>
         </form>
         <div class="memo-list-heading"><h2>我的备忘</h2><span id="memoCount">0 条</span></div>
@@ -80,6 +84,7 @@
           <section class="preferences-card" aria-labelledby="accessibilityHeading"><h2 id="accessibilityHeading">无障碍</h2><p class="setting-hint">读屏标签与键盘操作始终可用；以下开关用于增强显示和操作。</p><label class="setting-row setting-toggle" for="accessibilityFollowSystem"><span><strong>跟随系统无障碍状态</strong><small>Android 开启无障碍服务时自动启用增强模式。</small></span><input id="accessibilityFollowSystem" type="checkbox" role="switch" /></label><label class="setting-row setting-toggle" for="accessibilityEnabled"><span><strong>手动开启无障碍模式</strong><small>关闭跟随系统后，可独立开关以便调试。</small></span><input id="accessibilityEnabled" type="checkbox" role="switch" /></label><p class="accessibility-status" id="accessibilityStatus" role="status" aria-live="polite">正在读取无障碍状态…</p><div class="accessibility-options"><p class="setting-hint">增强模式内容</p><label class="setting-row setting-toggle" for="accessibilityLargeText"><span><strong>大字显示</strong><small>放大课表、备忘和设置文字。</small></span><input id="accessibilityLargeText" type="checkbox" role="switch" /></label><label class="setting-row setting-toggle" for="accessibilityHighContrast"><span><strong>高对比度</strong><small>加深文字、边框和焦点提示。</small></span><input id="accessibilityHighContrast" type="checkbox" role="switch" /></label><label class="setting-row setting-toggle" for="accessibilityReduceMotion"><span><strong>减少动画</strong><small>移除平滑滚动及界面动效。</small></span><input id="accessibilityReduceMotion" type="checkbox" role="switch" /></label><label class="setting-row setting-toggle" for="accessibilitySimpleList"><span><strong>简洁课表列表</strong><small>每行显示一节课，减少拥挤。</small></span><input id="accessibilitySimpleList" type="checkbox" role="switch" /></label></div></section>
           <section class="preferences-card" aria-labelledby="startupHeading"><h2 id="startupHeading">启动与课表</h2><div class="setting-row"><div><label for="startPageSelect">启动页面</label><p>下次打开拾课时显示的页面。</p></div><select id="startPageSelect"><option value="schedule">每周课表</option><option value="memo">备忘录</option></select></div><div class="setting-row"><div><label for="weekModeSelect">启动时的教学周</label><p>当前周根据学期第 1 周周一计算；超出 1–18 周时沿用上次选择。</p></div><select id="weekModeSelect"><option value="last">上次选择</option><option value="current">当前教学周</option></select></div><div class="setting-row"><div><label for="settingsSemesterStartDate">第 1 周周一日期</label><p>用于计算每周课程日期和当前教学周。</p></div><input id="settingsSemesterStartDate" type="date" /></div></section>
           <section class="preferences-card" aria-labelledby="connectionHeading"><h2 id="connectionHeading">教务连接</h2><div class="setting-row"><div><strong>课表网址</strong><p id="settingsPortalSummary" class="setting-url">尚未设置</p></div><button type="button" class="outline-button" id="openConnectionSettings">修改连接</button></div></section>
+          <section class="preferences-card" id="quickLinksCard" aria-labelledby="quickLinksHeading" hidden><h2 id="quickLinksHeading">快捷链接</h2><p class="setting-hint">从拾课直接打开其他应用中的指定页面。</p><div id="quickLinksList"></div><p class="setting-hint" id="quickLinksStatus" role="status" aria-live="polite"></p></section>
           <section class="preferences-card" aria-labelledby="dataHeading"><h2 id="dataHeading">本机数据</h2><p id="settingsDataSummary" class="setting-data">正在读取本机数据…</p><p class="setting-hint">课表和备忘保存在当前设备；卸载应用或清除应用数据会移除它们。</p></section>
           <button type="button" class="about-entry" id="aboutDevelopmentButton" aria-haspopup="dialog"><span><strong>关于开发</strong><small>项目仓库与使用说明</small></span><span aria-hidden="true">›</span></button>
         </div>
@@ -107,6 +112,17 @@
     </form>
   </dialog>
 
+  <dialog id="calendarImportDialog" class="dialog calendar-import-dialog" aria-labelledby="calendarImportHeading">
+    <div class="dialog-heading"><div><span class="eyebrow">PHONE CALENDAR</span><h2 id="calendarImportHeading">选择要导入的日历</h2></div><button type="button" class="close-button" id="calendarDialogClose" aria-label="关闭">×</button></div>
+    <p class="dialog-copy">首次选择后，再点“导入手机日历”即可一键导入。只读取所选日历，不会修改手机日历。</p>
+    <div id="calendarChoices" class="calendar-choices"></div>
+    <label for="calendarImportDays">导入范围</label><select id="calendarImportDays"><option value="30">未来 30 天</option><option value="90" selected>未来 90 天</option><option value="365">未来 365 天</option></select>
+    <p class="dialog-copy">已导入的日程再次导入时会检查更新；你在备忘录中修改过的内容不会被覆盖。</p>
+    <button type="button" class="outline-button" id="calendarResetIgnoredButton">允许重新导入已删除的日程</button>
+    <div class="dialog-actions"><button type="button" class="outline-button" id="calendarDialogCancel">取消</button><button type="button" class="primary-button" id="calendarDialogImport">保存并导入</button></div>
+    <p class="inline-error" id="calendarDialogError" role="alert"></p>
+  </dialog>
+
   <dialog id="aboutDevelopmentDialog" class="dialog about-dialog" aria-labelledby="aboutDevelopmentHeading">
     <form method="dialog"><div class="dialog-heading"><div><span class="eyebrow">ABOUT THE PROJECT</span><h2 id="aboutDevelopmentHeading">关于开发</h2></div><button class="close-button" value="cancel" aria-label="关闭">×</button></div></form>
     <a class="about-repo" href="https://github.com/wanqing12312/shike-timetable" target="_blank" rel="noopener noreferrer"><span>GitHub 项目仓库<strong>wanqing12312/shike-timetable</strong></span><span aria-hidden="true">↗</span></a>
@@ -129,6 +145,8 @@
   <div class="toast" id="toast" role="status"></div>
   <script src="features/memo.js"></script>
   <script src="features/memo-page.js"></script>
+  <script src="features/calendar-import.js"></script>
+  <script src="features/quick-links.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

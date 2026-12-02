@@ -6,6 +6,10 @@
   const titleField = document.getElementById('memoTitle');
   const bodyField = document.getElementById('memoBody');
   const dateField = document.getElementById('memoDueDate');
+  const endDateField = document.getElementById('memoEndDate');
+  const startTimeField = document.getElementById('memoStartTime');
+  const endTimeField = document.getElementById('memoEndTime');
+  const locationField = document.getElementById('memoLocation');
   const cancel = document.getElementById('memoCancelButton');
 
   function resetForm() {
@@ -44,12 +48,15 @@
       const footer = document.createElement('div');
       footer.className = 'memo-card-footer';
       const due = document.createElement('span');
-      due.textContent = note.dueDate ? '日期：' + note.dueDate : '无日期';
+      const range = note.dueDate
+        ? [note.dueDate + (note.startTime ? ' ' + note.startTime : ''), note.endDate && (note.endDate !== note.dueDate || note.endTime) ? note.endDate + (note.endTime ? ' ' + note.endTime : '') : (note.endTime ? note.endTime : '')].filter(Boolean).join(' – ')
+        : '无日期';
+      due.textContent = range + (note.location ? ' · ' + note.location : '') + (note.calendarSource ? ' · 来自手机日历' : '');
       const actions = document.createElement('div');
       const edit = document.createElement('button');
       edit.type = 'button'; edit.className = 'memo-action'; edit.textContent = '编辑';
       edit.setAttribute('aria-label', '编辑“' + note.title + '”');
-      edit.addEventListener('click', () => { idField.value = note.id; titleField.value = note.title; bodyField.value = note.body; dateField.value = note.dueDate; cancel.hidden = false; document.getElementById('memoSaveButton').textContent = '保存修改'; form.scrollIntoView({ behavior: 'smooth' }); titleField.focus(); });
+      edit.addEventListener('click', () => { idField.value = note.id; titleField.value = note.title; bodyField.value = note.body; dateField.value = note.dueDate || ''; endDateField.value = note.endDate || ''; startTimeField.value = note.startTime || ''; endTimeField.value = note.endTime || ''; locationField.value = note.location || ''; cancel.hidden = false; document.getElementById('memoSaveButton').textContent = '保存修改'; form.scrollIntoView({ behavior: 'smooth' }); titleField.focus(); });
       const del = document.createElement('button');
       del.type = 'button'; del.className = 'memo-action danger'; del.textContent = '删除';
       del.setAttribute('aria-label', '删除“' + note.title + '”');
@@ -61,9 +68,13 @@
   form.addEventListener('submit', event => {
     event.preventDefault();
     try {
-      const changes = { title: titleField.value, body: bodyField.value, dueDate: dateField.value };
+      const changes = { title: titleField.value, body: bodyField.value, dueDate: dateField.value, endDate: endDateField.value, startTime: startTimeField.value, endTime: endTimeField.value, location: locationField.value.trim() };
+      if ((changes.endDate || changes.startTime || changes.endTime) && !changes.dueDate) throw new Error('请先填写开始日期');
+      if (changes.endTime && !changes.startTime) throw new Error('请先填写开始时间');
+      if (changes.endDate && changes.endDate < changes.dueDate) throw new Error('结束日期不能早于开始日期');
+      if (changes.startTime && changes.endTime && (!changes.endDate || changes.endDate === changes.dueDate) && changes.endTime < changes.startTime) throw new Error('结束时间不能早于开始时间');
       if (idField.value) memo.update(idField.value, changes);
-      else memo.create(changes.title, changes.body, changes.dueDate);
+      else memo.create(changes.title, changes.body, changes.dueDate, localStorage, changes);
       resetForm(); render();
     } catch (error) { alert(error.message); }
   });

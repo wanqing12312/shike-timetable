@@ -8,6 +8,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(android.os.Bundle savedInstanceState) {
         registerPlugin(CampusPortalPlugin.class);
         registerPlugin(AccessibilityStatePlugin.class);
+        registerPlugin(CalendarImportPlugin.class);
+        registerPlugin(AppShortcutPlugin.class);
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(Color.rgb(23, 42, 74));
     }
